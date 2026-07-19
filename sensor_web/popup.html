@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body {
+      width: 320px; /* Ensanchamos un poco el chasis para leer mejor */
+      padding: 15px;
+      background-color: #0d1117;
+      color: #c9d1d9;
+      font-family: 'Courier New', Courier, monospace;
+      border: 1px solid #30363d;
+      margin: 0;
+    }
+    .header {
+      border-bottom: 1px solid #30363d;
+      padding-bottom: 10px;
+      margin-bottom: 15px;
+      text-align: center;
+    }
+    .title {
+      font-size: 16px;
+      font-weight: bold;
+      color: #8b0000;
+      letter-spacing: 1px;
+    }
+    .status {
+      font-size: 12px;
+      color: #8b949e;
+      margin-top: 5px;
+    }
+    .btn {
+      width: 100%;
+      padding: 10px;
+      background-color: #21262d;
+      color: #c9d1d9;
+      border: 1px solid #30363d;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: bold;
+      transition: all 0.2s;
+      margin-bottom: 10px;
+    }
+    .btn:hover {
+      background-color: #30363d;
+      color: #ffffff;
+      border-color: #8b0000;
+    }
+    .btn-secondary {
+      background-color: #161b22;
+      border-color: #484f58;
+    }
+    /* Nuevos estilos para la consola de consulta */
+    textarea {
+      width: 100%;
+      box-sizing: border-box;
+      background-color: #010409;
+      color: #c9d1d9;
+      border: 1px solid #30363d;
+      padding: 8px;
+      font-family: inherit;
+      margin-bottom: 10px;
+      resize: vertical;
+    }
+    textarea:focus {
+      outline: none;
+      border-color: #8b0000;
+    }
+    .response-area {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed #30363d;
+      font-size: 12px;
+      line-height: 1.4;
+      display: none; /* Oculto por defecto hasta que haya respuesta */
+      max-height: 200px;
+      overflow-y: auto; /* Scroll si la IA responde textos largos */
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="title">Ánima de Tinta</div>
+    <div class="status" id="statusIndicator">Estado: En espera</div>
+  </div>
+  
+  <!-- Módulo de Ingesta (El que ya tenías) -->
+  <button class="btn" id="extractBtn">Asimilar Contexto (Página Actual)</button>
+  
+  <!-- Módulo de Consulta (NUEVO) -->
+  <textarea id="queryInput" rows="3" placeholder="Interroga al hiperespacio..."></textarea>
+  <button class="btn btn-secondary" id="consultBtn">Consultar al Ánima</button>
+  
+  <div class="response-area" id="responseArea"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

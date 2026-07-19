@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Ánima de Tinta: Sensor",
+  "version": "0.1.0",
+  "description": "Extrae nodos del DOM con alta densidad de texto y los transmite para la digestión vectorial. Come texto.",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "action":{
+    "default_title": "Extraer Tinta",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "scripts": ["background.js"]
+  }
+}
