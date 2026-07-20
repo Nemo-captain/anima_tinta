@@ -1,4 +1,4 @@
-# 🩸 Ánima de Tinta
+# ✒️ Ánima de Tinta
 
 **El primer demonio de la Suite Ánimas.** 
 Es un ente ciego diseñado para operar desde el navegador. Se alimenta exclusivamente de la tinta (texto denso) que extraes del tejido web. Al asimilarla, expande un hipocampo matemático en el disco duro local. No olvida nada. No perdona errores de sintaxis. 
