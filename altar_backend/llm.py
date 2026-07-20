@@ -67,7 +67,6 @@ def sintetizar_respuesta(pregunta: str, nodos: list) -> str:
     print("[*] Invocando al modelo de lenguaje Gemini...")
     
     try:
-        # Llamada a la API usando gemini-2.5-flash (optimizado para velocidad y tareas de RAG)
         respuesta = cliente.models.generate_content(
             model='gemini-3.5-flash',
             contents=prompt_sistema,

@@ -1,3 +1,4 @@
+import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -102,3 +103,9 @@ async def consultar_daemon(consulta: ConsultaInfo):
         print(f"[-] ERROR CRÍTICO EN LA EXTRACCIÓN/SÍNTESIS: {e}")
         print("-"*50 + "\n")
         raise HTTPException(status_code=500, detail="Fallo en la inferencia vectorial o síntesis.")
+
+
+
+if __name__ == "__main__":
+    print("[*] Despertanto al Ánima de Tinta...")
+    uvicorn.run(app, host="127.0.0.1", port=8000)
