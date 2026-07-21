@@ -3,7 +3,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List
-from database import digerir_conocimiento, consultar_conocimiento
+from database import digerir_conocimiento, consultar_conocimiento, extraer_mar_de_tinta
 from llm import sintetizar_respuesta
 
 # ---> 1. IMPORTAMOS EL MÓDULO DE BASE DE DATOS <---
@@ -44,6 +44,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# -- Endpoint para asimilar conocimiento --
 @app.post("/asimilar")
 async def asimilar_conocimiento(data: AnimaIngest):
     print("\n" + "="*50)
@@ -66,7 +67,7 @@ async def asimilar_conocimiento(data: AnimaIngest):
         print("-"*50 + "\n")
         raise HTTPException(status_code=500, detail="Fallo en el motor vectorial.")
 
-# Contrato de datos para la pregunta
+# -- Endpoint para consultar conocimiento --
 class ConsultaInfo(BaseModel):
     pregunta: str
     nodos: int = 3 # Parámetro por defecto, modificable por el usuario
@@ -104,7 +105,27 @@ async def consultar_daemon(consulta: ConsultaInfo):
         print("-"*50 + "\n")
         raise HTTPException(status_code=500, detail="Fallo en la inferencia vectorial o síntesis.")
 
-
+# -- Módulos del Altar ---------------------------------------
+@app.get("/api/altar/mar-de-tinta")
+async def invocar_mar_de_tinta():
+    """
+    Endpoint dedicado a alimentar el visor 3D del Frontend.
+    """
+    print("\n" + "="*50)
+    print("[+] EL ALTAR SOLICITA EL MAR DE TINTA")
+    
+    grafo = extraer_mar_de_tinta()
+    
+    if not grafo:
+        raise HTTPException(status_code=500, detail="Fallo al materializar el hiperespacio.")
+        
+    print(f"[*] {grafo['total_nodos']} nodos empaquetados para renderizado 3D.")
+    print("="*50 + "\n")
+    
+    return {
+        "status": "success",
+        "data": grafo
+    }
 
 if __name__ == "__main__":
     print("[*] Despertanto al Ánima de Tinta...")
