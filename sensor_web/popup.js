@@ -58,3 +58,15 @@ document.getElementById('consultBtn').addEventListener('click', async () => {
     statusIndicator.innerText = 'Estado: Desconectada';
   }
 });
+
+// ==========================================
+// PUENTE DE ENRUTAMIENTO HACIA EL ALTAR (REACT)
+// ==========================================
+document.getElementById('btn-abrir-altar').addEventListener('click', () => {
+  // En producción, el demonio Python sirve la interfaz en el puerto 8000
+  const targetUrl = "http://127.0.0.1:8000"; 
+  
+  chrome.tabs.create({ url: targetUrl }, (tab) => {
+    console.log("Puerta de enlace abierta hacia el hiperespacio.");
+  });
+});

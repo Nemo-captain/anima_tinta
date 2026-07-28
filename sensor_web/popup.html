@@ -2,98 +2,109 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+  <title>Ánima de Tinta</title>
   <style>
     body {
-      width: 320px; /* Ensanchamos un poco el chasis para leer mejor */
-      padding: 15px;
-      background-color: #0d1117;
+      background: #0d1117;
       color: #c9d1d9;
-      font-family: 'Courier New', Courier, monospace;
-      border: 1px solid #30363d;
+      font-family: monospace;
+      width: 320px;
+      padding: 15px;
       margin: 0;
     }
-    .header {
+    h3 {
+      color: #ff3333;
+      margin-top: 0;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 2px;
       border-bottom: 1px solid #30363d;
       padding-bottom: 10px;
+    }
+    #statusIndicator {
+      font-size: 11px;
+      color: #8b949e;
       margin-bottom: 15px;
+      display: block;
       text-align: center;
     }
-    .title {
-      font-size: 16px;
-      font-weight: bold;
-      color: #8b0000;
-      letter-spacing: 1px;
+    .control-group {
+      margin-bottom: 15px;
     }
-    .status {
-      font-size: 12px;
-      color: #8b949e;
-      margin-top: 5px;
-    }
-    .btn {
-      width: 100%;
-      padding: 10px;
-      background-color: #21262d;
-      color: #c9d1d9;
-      border: 1px solid #30363d;
-      border-radius: 4px;
-      cursor: pointer;
-      font-family: inherit;
-      font-weight: bold;
-      transition: all 0.2s;
-      margin-bottom: 10px;
-    }
-    .btn:hover {
-      background-color: #30363d;
-      color: #ffffff;
-      border-color: #8b0000;
-    }
-    .btn-secondary {
-      background-color: #161b22;
-      border-color: #484f58;
-    }
-    /* Nuevos estilos para la consola de consulta */
-    textarea {
+    input[type="text"] {
       width: 100%;
       box-sizing: border-box;
-      background-color: #010409;
-      color: #c9d1d9;
+      padding: 10px;
+      background: #161b22;
       border: 1px solid #30363d;
-      padding: 8px;
-      font-family: inherit;
+      color: #c9d1d9;
       margin-bottom: 10px;
-      resize: vertical;
+      font-family: monospace;
     }
-    textarea:focus {
-      outline: none;
-      border-color: #8b0000;
+    button {
+      width: 100%;
+      padding: 10px;
+      cursor: pointer;
+      font-family: monospace;
+      border: 1px solid #30363d;
+      background: #21262d;
+      color: #c9d1d9;
+      transition: all 0.2s ease;
     }
-    .response-area {
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px dashed #30363d;
+    button:hover {
+      background: #30363d;
+      border-color: #8b949e;
+    }
+    #responseArea {
+      margin-top: 15px;
+      padding: 12px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      min-height: 40px;
+      display: none;
       font-size: 12px;
-      line-height: 1.4;
-      display: none; /* Oculto por defecto hasta que haya respuesta */
-      max-height: 200px;
-      overflow-y: auto; /* Scroll si la IA responde textos largos */
+      line-height: 1.5;
+    }
+    /* El Botón del Hiperespacio */
+    .btn-altar {
+      margin-top: 20px;
+      background: #1a1212;
+      color: #ff3333;
+      border: 1px solid #ff3333;
+      text-transform: uppercase;
+      font-weight: bold;
+    }
+    .btn-altar:hover {
+      background: #ff3333;
+      color: #000;
+      box-shadow: 0 0 12px rgba(255, 51, 51, 0.4);
     }
   </style>
 </head>
 <body>
-  <div class="header">
-    <div class="title">Ánima de Tinta</div>
-    <div class="status" id="statusIndicator">Estado: En espera</div>
-  </div>
-  
-  <!-- Módulo de Ingesta (El que ya tenías) -->
-  <button class="btn" id="extractBtn">Asimilar Contexto (Página Actual)</button>
-  
-  <!-- Módulo de Consulta (NUEVO) -->
-  <textarea id="queryInput" rows="3" placeholder="Interroga al hiperespacio..."></textarea>
-  <button class="btn btn-secondary" id="consultBtn">Consultar al Ánima</button>
-  
-  <div class="response-area" id="responseArea"></div>
+  <div id="app">
+    <h3>Ánima de Tinta</h3>
+    <span id="statusIndicator">Estado: En reposo</span>
+    
+    <!-- Módulo de Ingesta -->
+    <div class="control-group">
+      <button id="extractBtn">Asimilar Contexto (Página Actual)</button>
+    </div>
 
+    <!-- Módulo de Consulta -->
+    <div class="control-group">
+      <input type="text" id="queryInput" placeholder="¿Qué deseas saber?">
+      <button id="consultBtn">Consultar al Ánima</button>
+    </div>
+
+    <!-- Salida del LLM -->
+    <div id="responseArea"></div>
+
+    <!-- PUENTE AL HIPERESPACIO -->
+    <button id="btn-abrir-altar" class="btn-altar">
+      [ Abrir Altar del Ánima ]
+    </button>
+  </div>
   <script src="popup.js"></script>
 </body>
 </html>

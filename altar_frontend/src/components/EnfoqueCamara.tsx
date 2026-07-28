@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef, useMemo } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 
@@ -81,7 +81,7 @@ export const EnfoqueCamara: React.FC<EnfoqueCamaraProps> = ({ nodoId, posicionNo
   }, [nodoId, posicionNodo, controls]);
 
   // 3. EL BUCLE DE ANIMACIÓN (TWEEN PROCEDIMENTAL)
-  useFrame((state, delta) => {
+  useFrame(() => {
     // Si no estamos volando, no tocamos nada, LIBERTAD DE NAVEGACIÓN
     if (!focuseando || !posicionNodo) return;
 
