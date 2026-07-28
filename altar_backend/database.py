@@ -1,29 +1,49 @@
+import os
+import sys
 import chromadb
+from chromadb.config import Settings
 from chromadb.utils import embedding_functions
 import math
 
+# ==========================================
+# RESOLUCIÓN DE RUTAS DE PERSISTENCIA
+# ==========================================
+def obtener_ruta_memoria():
+    """
+    Calcula la ruta absoluta para la base de datos vectorial.
+    Garantiza que la memoria sobreviva a las actualizaciones del ejecutable.
+    """
+    if getattr(sys, 'frozen', False):
+        # Si es un ejecutable (.exe), la memoria vivirá físicamente AL LADO del .exe
+        directorio_base = os.path.dirname(sys.executable)
+    else:
+        # Si estamos en desarrollo (Python crudo), vive al lado de este script
+        directorio_base = os.path.dirname(os.path.abspath(__file__))
+    
+    return os.path.join(directorio_base, "memoria_daemon")
+
+ruta_db = obtener_ruta_memoria()
+print(f"[*] Anclando núcleo de memoria en: {ruta_db}")
+
 # 1. Inicialización del Motor de Almacenamiento Local
-# Esto creará una carpeta llamada 'memoria_daemon' en tu directorio actual.
-# Aquí es donde el Daemon guardará su disco duro local.
-chroma_client = chromadb.PersistentClient(path="./memoria_daemon")
+# FIX: Instanciación ÚNICA con la ruta dinámica.
+chroma_client = chromadb.PersistentClient(
+    path=ruta_db,
+    settings=Settings(anonymized_telemetry=False)
+)
 
 # 2. El Cerebro Matemático (Embeddings Locales)
-# Usamos un modelo ligero optimizado para CPU. Todo ocurre en tu máquina.
 sentence_transformer_ef = embedding_functions.SentenceTransformerEmbeddingFunction(
     model_name="all-MiniLM-L6-v2"
 )
 
 # 3. La Estructura de la Tabla (Colección)
-# Si la colección "grafo_conocimiento" no existe, la crea. Si existe, la carga.
 coleccion = chroma_client.get_or_create_collection(
     name="grafo_conocimiento",
     embedding_function=sentence_transformer_ef
 )
 
 def digerir_conocimiento(datos):
-    """
-    Toma el Contrato de Datos validado por Pydantic y lo inyecta en la Base Vectorial.
-    """
     metadata_json = {
         "title": datos.document_metadata.title,
         "source_url": datos.document_metadata.source_url,
@@ -32,32 +52,21 @@ def digerir_conocimiento(datos):
         "access_level": datos.document_metadata.access_control.level
     }
 
-    # Inyección en ChromaDB
-    # El motor calculará automáticamente los vectores del 'raw_text'
     coleccion.add(
         documents=[datos.payload.raw_text],
         metadatas=[metadata_json],
-        ids=[datos.document_metadata.content_hash] # Usamos el Hash como ID único
+        ids=[datos.document_metadata.content_hash] 
     )
     
     return True
 
 def consultar_conocimiento(pregunta: str, nodos_limite: int = 3):
-    """
-    Toma una consulta, la vectoriza y busca los N fragmentos matemáticamente más cercanos.
-    """
     print(f"[*] Escaneando el hiperespacio para: '{pregunta}'")
     
-    # ChromaDB usará automáticamente el mismo modelo all-MiniLM-L6-v2 
-    # para vectorizar la pregunta antes de comparar.
     resultados = coleccion.query(
         query_texts=[pregunta],
         n_results=nodos_limite
     )
-    
-    # Extraemos los documentos y metadatos del formato de respuesta de Chroma
-    # resultados["documents"][0] contiene la lista de textos encontrados
-    # resultados["metadatas"][0] contiene la lista de JSONs con las URLs y Títulos
     
     if not resultados["documents"] or len(resultados["documents"][0]) == 0:
          return None
@@ -65,14 +74,13 @@ def consultar_conocimiento(pregunta: str, nodos_limite: int = 3):
     return {
         "textos": resultados["documents"][0],
         "metadatos": resultados["metadatas"][0],
-        "distancias": resultados["distances"][0] # Qué tan cerca estaban matemáticamente
+        "distancias": resultados["distances"][0] 
     }
 
 
 def extraer_mar_de_tinta(umbral_distancia=1.015):
     print("[*] Drenando el Mar de Tinta (Topología Semántica)...")
     try:
-        # 1. Pedimos explícitamente los 'embeddings' al motor
         datos = coleccion.get(
             include=["metadatas", "documents", "embeddings"] 
         )
@@ -82,14 +90,10 @@ def extraer_mar_de_tinta(umbral_distancia=1.015):
         total = len(nodos_ids)
         enlaces = []
 
-        # 2. Construcción de Matriz de Adyacencia Vectorial
         if total > 1 and vectores is not None:
             for i in range(total):
                 for j in range(i + 1, total):
-                    # Calculamos la distancia matemática real entre los dos conceptos
                     dist = math.dist(vectores[i], vectores[j])
-                    
-                    # Si los conceptos están cerca semánticamente, forjamos una sinapsis
                     if dist < umbral_distancia:
                         enlaces.append({
                             "source": nodos_ids[i],
@@ -102,7 +106,7 @@ def extraer_mar_de_tinta(umbral_distancia=1.015):
             "ids": nodos_ids,
             "metadatos": datos["metadatas"],
             "textos": datos["documents"],
-            "enlaces": enlaces # Entregamos la verdad absoluta al frontend
+            "enlaces": enlaces 
         }
     except Exception as e:
         print(f"[-] ERROR AL EXTRAER EL GRAFO: {e}")

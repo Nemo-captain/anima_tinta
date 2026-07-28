@@ -1,6 +1,10 @@
+import sys
+import os
 import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from typing import List
 from database import digerir_conocimiento, consultar_conocimiento, extraer_mar_de_tinta
@@ -127,6 +131,30 @@ async def invocar_mar_de_tinta():
         "data": grafo
     }
 
+# ==========================================
+# MOTOR DE SERVICIO ESTÁTICO (REACT BUILD)
+# ==========================================
+def obtener_ruta_base():
+    """
+    Resuelve la ruta absoluta dinámicamente evitando el Namespace Collision.
+    """
+    if getattr(sys, 'frozen', False):
+        # Si estamos dentro del ejecutable compilado
+        return sys._MEIPASS
+    return os.path.dirname(os.path.abspath(__file__))
+
+# Apuntamos a la nueva carpeta aislada
+ruta_web = os.path.join(obtener_ruta_base(), "web_build")
+
+if os.path.exists(ruta_web):
+    ruta_assets = os.path.join(ruta_web, "assets")
+    app.mount("/assets", StaticFiles(directory=ruta_assets), name="assets")
+    
+    @app.get("/{catchall:path}")
+    def servir_interfaz_web(catchall: str):
+        return FileResponse(os.path.join(ruta_web, "index.html"))
+else:
+    print(f"[!] ADVERTENCIA CRÍTICA: Artefacto web no encontrado en {ruta_web}.")
 if __name__ == "__main__":
     print("[*] Despertanto al Ánima de Tinta...")
     uvicorn.run(app, host="127.0.0.1", port=8000)
