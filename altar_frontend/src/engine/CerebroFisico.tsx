@@ -1,45 +1,69 @@
 import { forceSimulation, forceLink, forceManyBody, forceCenter } from 'd3-force-3d';
 import type { RespuestaDaemon } from '../services/hiperespacio';
 
-export interface NodoFisico {
-  id: string;
-  isCore: boolean;
-  name: string;
-  x?: number;
-  y?: number;
-  z?: number;
-}
-
-// El motor d3-force muta los strings iniciales y los convierte en los objetos físicos reales
-export interface EnlaceFisico {
-  source: NodoFisico;
-  target: NodoFisico;
-}
-
-export const encenderMotorFisico = (
+export const calcularTopologiaAsincrona = (
   datos: RespuestaDaemon, 
-  onTick: (nodos: NodoFisico[], enlaces: EnlaceFisico[]) => void
-) => {
-  const nodos: NodoFisico[] = [{ id: 'CORE', isCore: true, name: 'El Abismo' }];
+  onProgress: (progreso: number) => void
+): Promise<{nodos: any[], enlaces: any[]}> => {
   
-  // Usamos 'any' en la inicialización porque d3 mutará esta estructura milisegundos después
-  const enlaces: any[] = [];
+  return new Promise((resolve) => {
+    const nodos: any[] = [];
+    const enlaces: any[] = [];
+    const idValidos = new Set<string>();
 
-  datos.ids.forEach((id, i) => {
-    if (!id) return;
-    nodos.push({ id, isCore: false, name: datos.metadatos[i]?.title || 'Fragmento' });
-    enlaces.push({ source: id, target: 'CORE' });
-  });
-
-  const simulacion = forceSimulation(nodos as any)
-    .numDimensions(3)
-    .force('link', forceLink(enlaces).id((d: any) => d.id).distance(60)) 
-    .force('charge', forceManyBody().strength((d: any) => d.isCore ? -400 : -30)) 
-    .force('center', forceCenter(0, 0, 0)) 
-    .on('tick', () => {
-      // Ahora disparamos ambos arrays al lienzo WebGL
-      onTick([...nodos], [...enlaces]); 
+    datos.ids.forEach((id, i) => {
+      if (!id) return;
+      nodos.push({ 
+        id, 
+        label: datos.metadatos[i]?.title || 'Fragmento', 
+        domain: datos.metadatos[i]?.domain || 'General',
+        x: (Math.random() - 0.5) * 300,
+        y: (Math.random() - 0.5) * 300,
+        z: (Math.random() - 0.5) * 300
+      });
+      idValidos.add(id);
     });
 
-  return simulacion;
+    if (datos.enlaces && Array.isArray(datos.enlaces)) {
+      datos.enlaces.forEach((e: any) => {
+         if (idValidos.has(e.source) && idValidos.has(e.target)) {
+           enlaces.push({ source: e.source, target: e.target });
+         }
+      });
+    }
+
+    const simulacion = forceSimulation(nodos)
+      .numDimensions(3)
+      .force('link', forceLink(enlaces).id((d: any) => d.id).distance(60)) 
+      .force('charge', forceManyBody().strength(-200)) 
+      .force('center', forceCenter(0, 0, 0)) 
+      .stop(); 
+
+    const totalTicks = 150; 
+    let currentTick = 0;
+
+    const procesarLote = () => {
+      // Reducimos el lote a 5 para que el navegador respire mejor
+      const ticksPorFrame = 5; 
+      
+      for(let i = 0; i < ticksPorFrame && currentTick < totalTicks; i++) {
+        simulacion.tick();
+        currentTick++;
+      }
+
+      onProgress(Math.floor((currentTick / totalTicks) * 100));
+
+      if (currentTick < totalTicks) {
+        // EL FIX DE LA RATA: Usamos setTimeout en lugar de rAF.
+        // Esto le permite al navegador repintar la barra de carga.
+        setTimeout(procesarLote, 10); 
+      } else {
+        resolve({ nodos, enlaces });
+      }
+    };
+
+    // Le damos al navegador 50ms iniciales para pintar el HUD 
+    // rojo de carga antes de encender la trituradora matemática.
+    setTimeout(procesarLote, 50); 
+  });
 };

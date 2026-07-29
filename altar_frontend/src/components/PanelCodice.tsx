@@ -9,7 +9,7 @@ interface Props {
 
 export const PanelCodice: React.FC<Props> = ({ vistaActiva, setVistaActiva, nodosEnMemoria }) => {
   const menu = [
-    { id: 'tintero', label: 'El Tintero (Grafo)' },
+    { id: 'tintero', label: 'El Tintero' },
     { id: 'incunable', label: 'El Incunable' },
     { id: 'osario', label: 'El Osario' },
     { id: 'pacto', label: 'El Pacto' },
