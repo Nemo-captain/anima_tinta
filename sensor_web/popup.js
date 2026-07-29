@@ -70,3 +70,84 @@ document.getElementById('btn-abrir-altar').addEventListener('click', () => {
     console.log("Puerta de enlace abierta hacia el hiperespacio.");
   });
 });
+
+// ==========================================
+// MÓDULO DE INGESTA BINARIA (DRAG & DROP / FILE SELECT)
+// ==========================================
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const dropText = document.getElementById('dropText');
+
+// 1. Clic para abrir el explorador de archivos nativo
+dropZone.addEventListener('click', () => {
+  fileInput.click();
+});
+
+fileInput.addEventListener('change', async (e) => {
+  if (e.target.files.length > 0) {
+    await procesarArchivoPDF(e.target.files[0]);
+  }
+});
+
+// 2. Eventos de Arrastre (Drag and Drop)
+['dragenter', 'dragover'].forEach(eventName => {
+  dropZone.addEventListener(eventName, (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dropZone.classList.add('dragover');
+  }, false);
+});
+
+['dragleave', 'drop'].forEach(eventName => {
+  dropZone.addEventListener(eventName, (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dropZone.classList.remove('dragover');
+  }, false);
+});
+
+dropZone.addEventListener('drop', async (e) => {
+  const dt = e.dataTransfer;
+  const files = dt.files;
+  if (files.length > 0) {
+    await procesarArchivoPDF(files[0]);
+  }
+});
+
+// 3. Función de Transmisión HTTP (Multipart/Form-Data)
+async function procesarArchivoPDF(file) {
+  const statusIndicator = document.getElementById('statusIndicator');
+  const responseArea = document.getElementById('responseArea');
+
+  if (!file.name.toLowerCase().endsWith('.pdf')) {
+    alert("El contenedor debe ser estrictamente un archivo PDF.");
+    return;
+  }
+
+  responseArea.style.display = 'block';
+  responseArea.innerHTML = `<span style="color: #8b949e;"><i>Canalizando binario '${file.name}' al Nervio Óptico...</i></span>`;
+  statusIndicator.innerText = 'Estado: Ingesta PDF...';
+
+  const formData = new FormData();
+  formData.append('archivo', file);
+
+  try {
+    const res = await fetch('http://127.0.0.1:8000/api/asimilar-pdf', {
+      method: 'POST',
+      body: formData // Importante: No definir Content-Type manual, fetch lo calcula con el boundary
+    });
+
+    const json = await res.json();
+
+    if (res.ok && json.status === "success") {
+      responseArea.innerHTML = `<span style="color: #56d364;">[+] ${json.mensaje}</span>`;
+      statusIndicator.innerText = 'Estado: Satisfecha';
+    } else {
+      responseArea.innerHTML = `<span style="color: #ff7b72;">[!] Error: ${json.error || 'Fallo desconocido'}</span>`;
+      statusIndicator.innerText = 'Estado: Anomalía';
+    }
+  } catch (error) {
+    responseArea.innerHTML = `<span style="color: #ff7b72;">[!] Error de red: El Altar está desconectado.</span>`;
+    statusIndicator.innerText = 'Estado: Desconectada';
+  }
+}

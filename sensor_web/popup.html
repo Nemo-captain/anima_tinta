@@ -79,6 +79,24 @@
       color: #000;
       box-shadow: 0 0 12px rgba(255, 51, 51, 0.4);
     }
+    /* Estilos de la Zona de Arrastre (Drag & Drop) */
+    .drop-zone {
+      border: 2px dashed #30363d;
+      background: #161b22;
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      color: #8b949e;
+      font-size: 11px;
+      transition: all 0.2s ease;
+      box-sizing: border-box;
+      width: 100%;
+    }
+    .drop-zone.dragover {
+      border-color: #ff3333;
+      background: #1a1212;
+      color: #ff3333;
+    }
   </style>
 </head>
 <body>
@@ -86,9 +104,17 @@
     <h3>Ánima de Tinta</h3>
     <span id="statusIndicator">Estado: En reposo</span>
     
-    <!-- Módulo de Ingesta -->
+   <!-- Módulo de Ingesta Web y Documental -->
     <div class="control-group">
       <button id="extractBtn">Asimilar Contexto (Página Actual)</button>
+    </div>
+
+    <!-- NUEVA ZONA DE DRAG & DROP PARA PDFS -->
+    <div class="control-group">
+      <div id="dropZone" class="drop-zone">
+        <span id="dropText">Arrastra un PDF aquí o <br><b>haz clic para buscar</b></span>
+        <input type="file" id="fileInput" accept=".pdf" style="display: none;">
+      </div>
     </div>
 
     <!-- Módulo de Consulta -->
