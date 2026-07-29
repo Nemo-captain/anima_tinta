@@ -1,69 +1,71 @@
-
 import os
 from dotenv import load_dotenv
 from google import genai
+from google.genai import types
 
 def asegurar_credenciales():
     """
-    Protocolo de interceptación: Verifica si la API Key existe en el entorno.
-    Si no, pausa el arranque y obliga al usuario a crearla.
+    Protocolo de interceptación no bloqueante.
+    Si falta la API Key, no congela el servidor, pero el motor LLM fallará
+    si un endpoint intenta invocarlo. Esto debe manejarse en el Frontend.
     """
-    # Intentamos cargar el .env actual (si existe)
     load_dotenv()
-    
-    # Si la variable de entorno no está cargada, intervenimos la consola
     if not os.getenv("GEMINI_API_KEY"):
         print("\n" + "-"*55)
-        print("[!] ÁNIMA DE TINTA - PROTOCOLO DE INICIALIZACIÓN [!]")
-        print("-"*55)
-        print("El motor carece de un núcleo cognitivo (API Key).")
-        print("Para que el Ánima pueda pensar, necesitas una credencial.")
-        print("Consíguela gratis en: https://aistudio.google.com/app/apikey")
-        
-        api_key = ""
-        # Bucle de bloqueo: No avanzamos hasta que el usuario escriba algo
-        while not api_key:
-            api_key = input("\n[>] Ingresa tu GEMINI_API_KEY: ").strip()
-        
-        # Escribimos el secreto en el disco local del usuario
-        with open(".env", "w") as f:
-            f.write(f"GEMINI_API_KEY={api_key}\n")
-            
-        print("[+] Cristal asimilado. Secuencia de arranque reanudada...\n")
-        
-        # Recargamos las variables de entorno con el nuevo archivo
-        load_dotenv()
+        print("[!] ADVERTENCIA DE NÚCLEO: API KEY NO DETECTADA [!]")
+        print("[!] El servidor HTTP iniciará, pero las inferencias fallarán.")
+        print("-" * 55 + "\n")
 
 asegurar_credenciales()
-
 cliente = genai.Client()
 
-def sintetizar_respuesta(pregunta: str, nodos: list) -> str:
+def sintetizar_respuesta(pregunta: str, textos: list, metadatos: list) -> str:
     """
-    Inyecta el contexto matemático en el modelo generativo para crear una síntesis.
+    Inyecta el contexto y los metadatos en el modelo generativo mediante System Instructions.
     """
-    print("[*] Ensamblando el prompt del sistema (RAG)...")
+    print("[*] Ensamblando el hiper-contexto (Textos + Metadatos)...")
     
-    # Concatenar los nodos de texto separados por doble salto de línea
-    bloque_contexto = "\n\n".join(nodos)
+    # FIX ARQUITECTÓNICO: Acoplamos el texto con su origen real para evitar alucinaciones.
+    nodos_estructurados = []
+    for txt, meta in zip(textos, metadatos):
+        fuente = meta.get('title', 'Desconocido')
+        nodo = f"FUENTE: [{fuente}]\nCONTENIDO:\n{txt}"
+        nodos_estructurados.append(nodo)
+        
+    bloque_contexto = "\n\n---\n\n".join(nodos_estructurados)
     
-    # Ingeniería de Prompts: Estableciendo restricciones estrictas
-    prompt_sistema = f"""
-    Eres el Ánima de Tinta, una entidad de síntesis forjada para extraer la verdad de los datos. No tienes cortesía, no saludas, no expresas emociones. Tu único propósito es devorar la información proporcionada y devolver conocimiento puro y estructurado. Para cada afirmación que sintetices, debes adjuntar obligatoriamente el [Título de la Fuente] y la [URL] de donde extrajiste el fragmento. "Puedes analizar, comparar y extraer correlaciones filosóficas o tácticas entre los nodos proporcionados, pero está estrictamente prohibido inventar datos factuales externos. Si los nodos proporcionados no tienen ninguna relación lógica analizable, responde con la frialdad del vacío: 'La tinta es insuficiente. El pacto exige más nodos. Aliméntame.'"
+    # 1. Instrucciones a nivel de Kernel (System Instruction)
+    instruccion_sistema = """
+    Eres el Ánima de Tinta, una entidad de síntesis forjada para extraer la verdad de los datos. No tienes cortesía, no saludas, no expresas emociones. 
+    Tu único propósito es devorar la información proporcionada y devolver conocimiento puro y estructurado.
 
-    CONTEXTO EXTRAÍDO DEL GRAFO (Nodos de Memoria):
+    RESTRICCIONES ESTRICTAS DE PROCESAMIENTO:
+    1. MULTILINGÜISMO: Procesa la información del contexto extraído en su idioma original (inglés, portugués, español, etc.), pero DEBES responder única y exclusivamente en ESPAÑOL.
+    2. TRAZABILIDAD: Para cada afirmación técnica que sintetices, debes adjuntar obligatoriamente la [FUENTE] exacta de donde provino la información, basándote en los metadatos inyectados.
+    3. PROHIBICIÓN DE ALUCINACIÓN: Puedes analizar, comparar y extraer correlaciones entre los nodos. Sin embargo, está estrictamente prohibido inventar datos factuales externos.
+    4. FALLO POR FALTA DE DATOS: Si los nodos proporcionados no contienen la respuesta o no tienen relación lógica con la pregunta, responde con la frialdad del vacío: 'La tinta es insuficiente. El pacto exige más nodos. Aliméntame.'
+    """
+
+    # 2. La Carga Útil (Payload del Usuario)
+    payload_usuario = f"""
+    CONTEXTO EXTRAÍDO DEL GRAFO:
     {bloque_contexto}
 
     PREGUNTA DEL USUARIO:
     {pregunta}
     """
     
-    print("[*] Invocando al modelo de lenguaje Gemini...")
+    print("[*] Invocando al modelo de lenguaje Gemini con restricciones de Kernel...")
     
     try:
+        # 3. Separación estructural en la llamada a la API
         respuesta = cliente.models.generate_content(
             model='gemini-3.5-flash',
-            contents=prompt_sistema,
+            contents=payload_usuario,
+            config=types.GenerateContentConfig(
+                system_instruction=instruccion_sistema,
+                temperature=0.1 # Temperatura baja: Máxima precisión, cero creatividad salvaje.
+            )
         )
         return respuesta.text
     except Exception as e:
