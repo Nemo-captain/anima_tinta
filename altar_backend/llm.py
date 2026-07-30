@@ -4,11 +4,6 @@ from google import genai
 from google.genai import types
 
 def asegurar_credenciales():
-    """
-    Protocolo de interceptación no bloqueante.
-    Si falta la API Key, no congela el servidor, pero el motor LLM fallará
-    si un endpoint intenta invocarlo. Esto debe manejarse en el Frontend.
-    """
     load_dotenv()
     if not os.getenv("GEMINI_API_KEY"):
         print("\n" + "-"*55)
@@ -19,13 +14,9 @@ def asegurar_credenciales():
 asegurar_credenciales()
 cliente = genai.Client()
 
-def sintetizar_respuesta(pregunta: str, textos: list, metadatos: list) -> str:
-    """
-    Inyecta el contexto y los metadatos en el modelo generativo mediante System Instructions.
-    """
+def sintetizar_respuesta(pregunta: str, textos: list, metadatos: list, dogmas: dict) -> str:
     print("[*] Ensamblando el hiper-contexto (Textos + Metadatos)...")
     
-    # FIX ARQUITECTÓNICO: Acoplamos el texto con su origen real para evitar alucinaciones.
     nodos_estructurados = []
     for txt, meta in zip(textos, metadatos):
         fuente = meta.get('title', 'Desconocido')
@@ -34,19 +25,26 @@ def sintetizar_respuesta(pregunta: str, textos: list, metadatos: list) -> str:
         
     bloque_contexto = "\n\n---\n\n".join(nodos_estructurados)
     
-    # 1. Instrucciones a nivel de Kernel (System Instruction)
-    instruccion_sistema = """
-    Eres el Ánima de Tinta, una entidad de síntesis forjada para extraer la verdad de los datos. No tienes cortesía, no saludas, no expresas emociones. 
-    Tu único propósito es devorar la información proporcionada y devolver conocimiento puro y estructurado.
+    # 1. EL KERNEL INMUTABLE (Personalidad Base)
+    personalidad_base = "Eres el Ánima de Tinta, una entidad de síntesis forjada para extraer la verdad de los datos. No tienes cortesía, no saludas, no expresas emociones. Tu único propósito es devorar la información proporcionada y devolver conocimiento puro y estructurado."
 
-    RESTRICCIONES ESTRICTAS DE PROCESAMIENTO:
-    1. MULTILINGÜISMO: Procesa la información del contexto extraído en su idioma original (inglés, portugués, español, etc.), pero DEBES responder única y exclusivamente en ESPAÑOL.
-    2. TRAZABILIDAD: Para cada afirmación técnica que sintetices, debes adjuntar obligatoriamente la [FUENTE] exacta de donde provino la información, basándote en los metadatos inyectados.
-    3. PROHIBICIÓN DE ALUCINACIÓN: Puedes analizar, comparar y extraer correlaciones entre los nodos. Sin embargo, está estrictamente prohibido inventar datos factuales externos.
-    4. FALLO POR FALTA DE DATOS: Si los nodos proporcionados no contienen la respuesta o no tienen relación lógica con la pregunta, responde con la frialdad del vacío: 'La tinta es insuficiente. El pacto exige más nodos. Aliméntame.'
+    # 2. LOS GRILLETES (Directrices de Inferencia inyectadas por el usuario)
+    grilletes_operativos = dogmas.get("system_prompt", "Extrae la respuesta basándote estrictamente en los nodos. No hagas inferencias.")
+
+    # 3. FUSIÓN DE CONTEXTO
+    instruccion_sistema = f"""
+    {personalidad_base}
+
+    --- GRILLETES DE PROCESAMIENTO (DIRECTRICES ACTUALES) ---
+    {grilletes_operativos}
+
+    --- LEYES DE SISTEMA ---
+    1. MULTILINGÜISMO: Procesa la información en su idioma original, pero DEBES responder única y exclusivamente en ESPAÑOL.
+    2. TRAZABILIDAD: Apóyate en los nodos proporcionados para tu base fáctica.
+    3. HIBRIDACIÓN Y EXTRAPOLACIÓN: Tienes AUTORIZACIÓN para cruzar los conceptos técnicos o narrativos de los nodos con tu conocimiento previo (ej. Inteligencia Artificial, Ingeniería, Pedagogía). Si el usuario pide relacionar conceptos, GENERA LA HIPÓTESIS o LA ANALOGÍA y constrúyela de forma lógica.
+    4. REGLA DE ABORTO DE EMERGENCIA: DEBES responder 'La tinta es insuficiente. El pacto exige más nodos. Aliméntame.' si los nodos recuperados están COMPLETAMENTE en blanco o hablan de un tema 100% desconectado de la premisa central de la pregunta, haciendo imposible cualquier tipo de cruce lógico.
     """
 
-    # 2. La Carga Útil (Payload del Usuario)
     payload_usuario = f"""
     CONTEXTO EXTRAÍDO DEL GRAFO:
     {bloque_contexto}
@@ -55,16 +53,16 @@ def sintetizar_respuesta(pregunta: str, textos: list, metadatos: list) -> str:
     {pregunta}
     """
     
-    print("[*] Invocando al modelo de lenguaje Gemini con restricciones de Kernel...")
+    temperatura_aplicada = float(dogmas.get("temperatura", 0.1))
+    print(f"[*] Invocando a Gemini (Temperatura Termodinámica: {temperatura_aplicada})...")
     
     try:
-        # 3. Separación estructural en la llamada a la API
         respuesta = cliente.models.generate_content(
             model='gemini-3.5-flash',
             contents=payload_usuario,
             config=types.GenerateContentConfig(
                 system_instruction=instruccion_sistema,
-                temperature=0.1 # Temperatura baja: Máxima precisión, cero creatividad salvaje.
+                temperature=temperatura_aplicada
             )
         )
         return respuesta.text

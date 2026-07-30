@@ -138,6 +138,28 @@ export const MarDeTinta: React.FC<{ datos?: DaemonEspacial | null }> = ({ datos 
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>('');
   const [dominioFiltro, setDominioFiltro] = useState<string>('TODOS');
   const [estadoEnfoque, setEstadoEnfoque] = useState<{ id: string | null; posicion: THREE.Vector3 | null }>({ id: null, posicion: null });
+  
+  // --- PUENTE VISUAL CON EL INCUNABLE ---
+  useEffect(() => {
+    const enfocarDesdeIncunable = (e: any) => {
+      const { title } = e.detail;
+      if (!datos?.nodos_espaciales) return;
+      
+      const nodoObjetivo = datos.nodos_espaciales.find(n => n.title === title);
+      
+      if (nodoObjetivo) {
+        setNodoSeleccionado(nodoObjetivo.id);
+        setEstadoEnfoque({ 
+          id: nodoObjetivo.id, 
+          posicion: new THREE.Vector3(nodoObjetivo.x, nodoObjetivo.y, nodoObjetivo.z) 
+        });
+      }
+    };
+
+    window.addEventListener('FocalizarNodo', enfocarDesdeIncunable);
+    return () => window.removeEventListener('FocalizarNodo', enfocarDesdeIncunable);
+  }, [datos]);
+  // ----------------------------------------
 
   const nodosMap = useMemo(() => {
     const map = new Map();

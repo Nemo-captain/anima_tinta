@@ -92,7 +92,37 @@ def digerir_conocimiento(datos):
     
     return True
 
-def consultar_conocimiento(pregunta: str, nodos_limite: int = 3):
+def consultar_conocimiento(pregunta: str, nodos_limite: int = 3, umbral_tolerancia: float = 0.25):
+    print(f"[*] Escaneando el hiperespacio (E5) para: '{pregunta}'")
+    
+    vector_pregunta = motor_vectorial([f"query: {pregunta}"])
+    
+    resultados = coleccion.query(
+        query_embeddings=vector_pregunta,
+        n_results=nodos_limite
+    )
+    
+    if not resultados["documents"] or len(resultados["documents"][0]) == 0:
+         return None
+         
+    textos_validos = []
+    metadatos_validos = []
+    
+    # Filtro de Incertidumbre: Descartar nodos muy lejanos
+    for i, distancia in enumerate(resultados["distances"][0]):
+        if distancia <= umbral_tolerancia:
+            textos_validos.append(resultados["documents"][0][i])
+            metadatos_validos.append(resultados["metadatas"][0][i])
+        else:
+            print(f"[-] Nodo descartado (Alta incertidumbre): Distancia {distancia:.3f} > {umbral_tolerancia}")
+            
+    if not textos_validos:
+        return None # Ningún nodo superó el filtro
+         
+    return {
+        "textos": textos_validos,
+        "metadatos": metadatos_validos
+    }
     """
     Toma una consulta, la asimila como 'query' y busca fragmentos cercanos.
     """

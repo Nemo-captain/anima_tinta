@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { PanelCodice } from './components/PanelCodice';
 import { drenarMarDeTinta, type RespuestaDaemon } from './services/hiperespacio';
 import { MarDeTinta } from './engine/MarDeTinta';
+import { ElIncunable } from './engine/ElIncunable'; 
 import './index.css';
 
 export function App() {
@@ -9,9 +10,9 @@ export function App() {
   const [datosTinta, setDatosTinta] = useState<RespuestaDaemon | null>(null);
   const [cargandoTinta, setCargandoTinta] = useState<boolean>(false);
 
-  // EFECTO LAZY: Solo dispara la petición cuando la vista activa es 'tintero' y los datos están vacíos
+  // EFECTO LAZY: Carga la topología una sola vez
   useEffect(() => {
-    if (vistaActiva === 'tintero' && !datosTinta && !cargandoTinta) {
+    if (!datosTinta && !cargandoTinta) {
       const activarHipervisor = async () => {
         setCargandoTinta(true);
         const datos = await drenarMarDeTinta();
@@ -20,35 +21,46 @@ export function App() {
       };
       activarHipervisor();
     }
-  }, [vistaActiva, datosTinta, cargandoTinta]);
+  }, [datosTinta, cargandoTinta]);
+
+  // BUS DE EVENTOS: Escuchar peticiones de navegación desde El Incunable
+  useEffect(() => {
+    const cambiarVista = (e: any) => setVistaActiva(e.detail.vista);
+    window.addEventListener('NavegacionSintetica', cambiarVista);
+    return () => window.removeEventListener('NavegacionSintetica', cambiarVista);
+  }, []);
 
   return (
-    <div style={{ display: 'flex', height: '100vh', width: '100vw', backgroundColor: '#0d1117', margin: 0, overflow: 'hidden' }}>
+    <div style={{ display: 'flex', height: '100vh', width: '100vw', backgroundColor: '#0B0E14', margin: 0, overflow: 'hidden' }}>
       
-      <PanelCodice 
-        vistaActiva={vistaActiva} 
-        setVistaActiva={setVistaActiva} 
-        nodosEnMemoria={datosTinta ? datosTinta.total_nodos : 0} 
-      />
+      <PanelCodice vistaActiva={vistaActiva} setVistaActiva={setVistaActiva} nodosEnMemoria={datosTinta ? datosTinta.total_nodos : 0} />
       
       <main style={{ flex: 1, position: 'relative' }}>
-        {vistaActiva === 'tintero' ? (
-          <div style={{ height: '100%', width: '100%' }}>
-            {datosTinta ? (
-              <MarDeTinta datos={datosTinta} />
-            ) : (
-              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: '#8b0000', fontFamily: 'monospace' }}>
-                {cargandoTinta ? "Despertando al Daemon y extrayendo topología..." : "Inactivo. Selecciona El Tintero."}
-              </div>
-            )}
-          </div>
-        ) : (
+        
+        {/* Módulo 1: El Tintero (RENDERIZADO PERSISTENTE) */}
+        <div style={{ height: '100%', width: '100%', display: vistaActiva === 'tintero' ? 'block' : 'none' }}>
+          {datosTinta ? (
+            <MarDeTinta datos={datosTinta} />
+          ) : (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: '#38bdf8', fontFamily: 'monospace' }}>
+              {cargandoTinta ? "Despertando al Daemon y extrayendo topología..." : "Iniciando hipervisor..."}
+            </div>
+          )}
+        </div>
+
+        {/* Módulo 2: El Incunable (RENDERIZADO PERSISTENTE) */}
+        <div style={{ height: '100%', width: '100%', display: vistaActiva === 'incunable' ? 'block' : 'none' }}>
+          <ElIncunable />
+        </div>
+
+        {/* Módulos en Cuarentena */}
+        {['osario', 'pacto', 'ambar'].includes(vistaActiva) && (
           <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: '#8b949e', fontFamily: 'monospace' }}>
-            <h2>[ Módulo {vistaActiva.toUpperCase()} en construcción ]</h2>
+            <h2>[ Módulo {vistaActiva.toUpperCase()} en forja estructural ]</h2>
           </div>
         )}
+
       </main>
-      
     </div>
   );
 }

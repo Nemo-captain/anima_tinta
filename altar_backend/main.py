@@ -1,6 +1,7 @@
 import sys
 import os
 import time
+import json
 import uvicorn
 from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
@@ -41,6 +42,11 @@ class AnimaIngest(BaseModel):
 class ApiKeyPayload(BaseModel):
     api_key: str
 
+class DogmasPayload(BaseModel):
+    system_prompt: str
+    temperatura: float
+    tolerancia: float
+
 app = FastAPI(title="Altar del Ánima de Tinta")
 
 app.add_middleware(
@@ -50,6 +56,60 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+
+# ==========================================
+# EL INCUNABLE: LEYES DE INVOCACIÓN (DOGMAS)
+# ==========================================
+RUTA_DOGMAS = "dogmas.json"
+
+DOGMAS_DEFAULT = {
+    "system_prompt": "Eres el Ánima de Tinta, una entidad de síntesis forjada para extraer la verdad de los datos. Tu único propósito es devorar la información proporcionada y devolver conocimiento puro y estructurado.",
+    "temperatura": 0.1,
+    "tolerancia": 0.25
+}
+
+@app.get("/api/dogmas")
+async def obtener_dogmas():
+    """
+    Lee la configuración actual del disco. Si es el primer arranque (First Boot) 
+    y el archivo no existe, lo genera con los valores de fábrica.
+    """
+    if not os.path.exists(RUTA_DOGMAS):
+        print("[*] Archivo dogmas.json no detectado. Inicializando valores de fábrica...")
+        with open(RUTA_DOGMAS, "w", encoding="utf-8") as f:
+            json.dump(DOGMAS_DEFAULT, f, indent=4, ensure_ascii=False)
+        return {"status": "success", "data": DOGMAS_DEFAULT}
+    
+    try:
+        with open(RUTA_DOGMAS, "r", encoding="utf-8") as f:
+            config_actual = json.load(f)
+        return {"status": "success", "data": config_actual}
+    except Exception as e:
+        print(f"[-] ERROR CRÍTICO AL LEER DOGMAS: {e}")
+        raise HTTPException(status_code=500, detail="Corrupción en el archivo de configuración dogmas.json.")
+
+@app.post("/api/dogmas")
+async def sellar_dogmas(payload: DogmasPayload):
+    """
+    Sobrescribe las leyes de invocación en el disco duro.
+    """
+    try:
+        nueva_config = {
+            "system_prompt": payload.system_prompt,
+            "temperatura": payload.temperatura,
+            "tolerancia": payload.tolerancia
+        }
+        with open(RUTA_DOGMAS, "w", encoding="utf-8") as f:
+            json.dump(nueva_config, f, indent=4, ensure_ascii=False)
+        
+        print("[+] Nuevo pacto (Dogmas) sellado en disco con éxito.")
+        return {"status": "success", "message": "Leyes de invocación actualizadas en el núcleo."}
+    except Exception as e:
+        print(f"[-] ERROR DE I/O AL GUARDAR DOGMAS: {e}")
+        raise HTTPException(status_code=500, detail="Fallo de I/O al persistir el pacto en el disco.")
+
 
 # -- Endpoint para asimilar conocimiento --
 @app.post("/asimilar")
@@ -84,21 +144,30 @@ async def consultar_daemon(consulta: ConsultaInfo):
     print(f"[*] INVOCACIÓN RECIBIDA: '{consulta.pregunta}'")
     
     try:
-        # 1. Búsqueda Espacial (ChromaDB)
-        resultados = consultar_conocimiento(consulta.pregunta, consulta.nodos)
+        # 1. Cargar Leyes de Invocación en Tiempo Real
+        with open(RUTA_DOGMAS, "r", encoding="utf-8") as f:
+            dogmas = json.load(f)
+        tolerancia = float(dogmas.get("tolerancia", 0.25))
+
+        # 2. Búsqueda Espacial (ChromaDB) con Umbral
+        resultados = consultar_conocimiento(consulta.pregunta, consulta.nodos, tolerancia)
         
         if not resultados:
-             raise HTTPException(status_code=404, detail="No se encontró información relevante en el hiperespacio.")
+             raise HTTPException(status_code=404, detail="Incertidumbre máxima. No se encontraron nodos que superen el umbral de tolerancia.")
              
         print(f"[+] {len(resultados['textos'])} nodos extraídos con éxito.")
         
-        # 2. Inyección y Síntesis Cognitiva (Gemini)
-        respuesta_final = sintetizar_respuesta(consulta.pregunta, resultados['textos'], resultados['metadatos'])
+        # 3. Inyección y Síntesis Cognitiva (Gemini)
+        respuesta_final = sintetizar_respuesta(
+            pregunta=consulta.pregunta, 
+            textos=resultados['textos'], 
+            metadatos=resultados['metadatos'],
+            dogmas=dogmas # <-- Pasamos el JSON completo
+        )
         
         print("[+] Síntesis generada con éxito.")
         print("-"*50 + "\n")
         
-        # Retornamos la respuesta redactada y los metadatos (orígenes) para trazabilidad
         return {
             "status": "success",
             "data": {
@@ -266,7 +335,6 @@ async def configurar_nucleo(payload: ApiKeyPayload):
     except Exception as e:
         print(f"[-] ERROR DE I/O al escribir la API Key: {e}")
         raise HTTPException(status_code=500, detail="Fallo al persistir la configuración en el disco.")
-
 
 if __name__ == "__main__":
     print("[*] Despertanto al Ánima de Tinta...")
