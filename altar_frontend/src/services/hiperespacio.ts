@@ -44,3 +44,35 @@ export const drenarMarDeTinta = async (): Promise<RespuestaDaemon | null> => {
     return null;
   }
 };
+
+// --- TELEMETRÍA (EL OJO DE LAPLACE) ---
+export interface TelemetriaOjo {
+  total_nodos: number;
+  masa_mb: number;
+  carga_cognitiva: number;
+  densidad_nodos: number;
+  taxonomia: Record<string, number>;
+  estado_metabolico: "Voraz" | "Insaciable" | "Famélica" | "Agonizante";
+  tiempo_inanicion_horas: number;
+  entropia_semantica: number;
+  total_invocaciones: number;
+  ultima_invocacion: string | null;
+  dogmas_activos: {
+    temperatura: number;
+    tolerancia: number;
+  };
+  ratio_ceguera: number;
+  tension_vectorial: number;
+  tasa_colision: number;
+}
+export const consultarTelemetria = async (): Promise<TelemetriaOjo | null> => {
+  try {
+    const res = await fetch('http://127.0.0.1:8000/api/telemetria', { cache: 'no-store' });
+    if (!res.ok) return null;
+    const json = await res.json();
+    return json.data;
+  } catch (error) {
+    console.error("[-] El Ojo está ciego. Servidor inaccesible.");
+    return null;
+  }
+};

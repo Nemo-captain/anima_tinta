@@ -345,7 +345,7 @@ export const MarDeTinta: React.FC<{ datos?: DaemonEspacial | null }> = ({ datos 
               <div style={{ fontSize: '10px', color: '#aaa', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '1px' }}>
                 {nodoHover.domain} {nodoSeleccionado === nodoHover.id ? '📍 [SELECCIONADO]' : ''}
               </div>
-              <div style={{ fontSize: '13px', fontWeight: 'bold', marginBottom: '8px', color: '#212121' }}>
+              <div style={{ fontSize: '13px', fontWeight: 'bold', marginBottom: '8px', color: '#fff' }}>
                 {nodoHover.title}
               </div>
               <div style={{ fontSize: '11px', lineHeight: '1.4', color: '#8b949e', borderTop: '1px solid #30363d', paddingTop: '6px' }}>

@@ -3,6 +3,7 @@ import { PanelCodice } from './components/PanelCodice';
 import { drenarMarDeTinta, type RespuestaDaemon } from './services/hiperespacio';
 import { MarDeTinta } from './engine/MarDeTinta';
 import { ElIncunable } from './engine/ElIncunable'; 
+import { ElOjo } from './engine/ElOjo';
 import './index.css';
 
 export function App() {
@@ -53,8 +54,13 @@ export function App() {
           <ElIncunable />
         </div>
 
+        {/* Módulo 3: El Pacto / El Ojo (RENDERIZADO CONDICIONAL) */}
+        {vistaActiva === 'pacto' && (
+          <ElOjo />
+        )}
+
         {/* Módulos en Cuarentena */}
-        {['osario', 'pacto', 'ambar'].includes(vistaActiva) && (
+        {['osario', 'ambar'].includes(vistaActiva) && (
           <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: '#8b949e', fontFamily: 'monospace' }}>
             <h2>[ Módulo {vistaActiva.toUpperCase()} en forja estructural ]</h2>
           </div>
