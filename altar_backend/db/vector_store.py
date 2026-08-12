@@ -133,3 +133,56 @@ def extraer_mar_de_tinta(percentil_corte=5, max_distancia_absoluta=0.22):
     except Exception as e:
         print(f"[-] ERROR AL EXTRAER EL GRAFO: {e}")
         return None
+
+def listar_cuerpos_osario():
+    print("[*] Osario: Escaneando identificadores de origen...")
+    try:
+        datos = coleccion.get(include=["metadatas"])
+        if not datos or not datos["metadatas"]:
+            return []
+        
+        titulos = set()
+        for meta in datos["metadatas"]:
+            if "title" in meta:
+                titulos.add(meta["title"])
+        return sorted(list(titulos))
+    except Exception as e:
+        print(f"[-] Error al listar cuerpos: {e}")
+        return []
+
+def extraer_y_fusionar_nodos(titulo: str):
+    print(f"[*] Osario: Exhumando nodos para '{titulo}'...")
+    try:
+        datos = coleccion.get(where={"title": titulo}, include=["metadatas", "documents"])
+        if not datos or not datos["documents"]:
+            return None
+        
+        # Emparejamos metadatos con sus textos para no perder el índice
+        nodos = list(zip(datos["metadatas"], datos["documents"]))
+        
+        # Ordenamiento estricto por chunk_index para garantizar la secuencialidad lógica
+        nodos.sort(key=lambda x: x[0].get("chunk_index", 0))
+        
+        # Algoritmo de resolución de superposición (Sliding Window Overlap)
+        texto_fusionado = nodos[0][1]
+        for i in range(1, len(nodos)):
+            siguiente_texto = nodos[i][1]
+            
+            # Buscamos el solapamiento exacto. 
+            # Asumimos un máximo de 1000 caracteres de margen por tu solapamiento de 50 palabras.
+            overlap_max = min(1000, len(texto_fusionado), len(siguiente_texto))
+            overlap_len = 0
+            
+            for j in range(overlap_max, 0, -1):
+                if texto_fusionado.endswith(siguiente_texto[:j]):
+                    overlap_len = j
+                    break
+            
+            # Concatenamos amputando la redundancia
+            texto_fusionado += siguiente_texto[overlap_len:]
+            
+        print(f"[+] Osario: Reconstrucción base completada. Masa total: {len(texto_fusionado)} caracteres.")
+        return texto_fusionado
+    except Exception as e:
+        print(f"[-] Error en fusión de nodos: {e}")
+        return None

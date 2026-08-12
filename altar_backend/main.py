@@ -6,9 +6,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from dotenv import load_dotenv
-
 from core.schemas import ApiKeyPayload
-from routers import inference, ingestion, laplace
+from routers import inference, ingestion, laplace, osario
 
 app = FastAPI(title="Altar del Ánima de Tinta")
 
@@ -20,7 +19,8 @@ app.add_middleware(
 # Inyección de submódulos
 app.include_router(inference.router)
 app.include_router(ingestion.router)
-app.include_router(laplace.router)
+app.include_router(laplace.router) 
+app.include_router(osario.router)
 
 @app.get("/api/estado-nucleo")
 async def verificar_estado_nucleo():

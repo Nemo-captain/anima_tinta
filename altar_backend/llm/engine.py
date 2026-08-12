@@ -69,3 +69,48 @@ def sintetizar_respuesta(pregunta: str, textos: list, metadatos: list, dogmas: d
     except Exception as e:
         print(f"[-] ERROR CRÍTICO EN LA API DE GEMINI: {e}")
         return "Error de procesamiento cognitivo en el LLM."
+
+def estructurar_markdown_osario(texto_crudo: str, dogmas: dict = None) -> str:
+    """
+    Toma el hueso crudo del documento fusionado y utiliza el LLM 
+    exclusivamente como un renderizador estructural.
+    """
+    import os
+    import google.generativeai as genai
+    
+    # Asegurar instanciación del cliente
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        return "[!] Error Crítico: Núcleo cognitivo no enlazado (API Key faltante)."
+        
+    genai.configure(api_key=api_key)
+    # Recomendación: Usar flash para velocidad y ventana de contexto amplia
+    model = genai.GenerativeModel('gemini-3.5-flash') 
+    
+    prompt_sistema = """Eres el Ánima de Tinta actuando estrictamente como un motor de reconstrucción sintáctica (Parser Markdown).
+Tu única tarea es tomar el siguiente texto plano (que ha perdido su formato visual tras ser vectorizado) y devolverlo en formato Markdown perfectamente estructurado.
+
+REGLAS INQUEBRANTABLES:
+1. INFIRIENDO LA ESTRUCTURA: Aplica jerarquía de títulos (H1, H2, H3), negritas para términos clave y detecta enumeraciones o viñetas lógicas.
+2. FIDELIDAD ABSOLUTA: NO resumas el texto, NO inventes información, NO recortes párrafos y NO alteres la terminología técnica. Reconstruye el texto completo.
+3. OUTPUT PURO: Devuelve ÚNICAMENTE el código Markdown. Cero comentarios introductorios, cero conclusiones. Solo el documento reconstruido.
+
+TEXTO CRUDO A RECONSTRUIR:
+--------------------------
+"""
+    
+    try:
+        print("[*] Transfiriendo texto crudo al motor LLM para cristalización estructural...")
+        # Controlamos la temperatura al mínimo absoluto para evitar alteraciones narrativas
+        temperatura_parser = 0.0 
+        
+        response = model.generate_content(
+            prompt_sistema + texto_crudo,
+            generation_config=genai.types.GenerationConfig(
+                temperature=temperatura_parser,
+            )
+        )
+        return response.text
+    except Exception as e:
+        print(f"[-] Fallo en la síntesis de Markdown: {e}")
+        return f"[!] Anomalía en el motor LLM durante la reconstrucción:\n{str(e)}"
