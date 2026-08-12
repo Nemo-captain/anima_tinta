@@ -5,6 +5,7 @@ import { MarDeTinta } from './engine/MarDeTinta';
 import { ElIncunable } from './engine/ElIncunable'; 
 import { ElOjo } from './engine/ElOjo';
 import './index.css';
+import ElOsario from './engine/ElOsario';
 
 export function App() {
   const [vistaActiva, setVistaActiva] = useState<string>('tintero');
@@ -59,8 +60,13 @@ export function App() {
           <ElOjo />
         )}
 
+        {/* Módulo 4: El Osario (RENDERIZADO PERSISTENTE) */}
+        <div style={{ height: '100%', width: '100%', display: vistaActiva === 'osario' ? 'block' : 'none' }}>
+          <ElOsario />
+        </div>
+
         {/* Módulos en Cuarentena */}
-        {['osario', 'ambar'].includes(vistaActiva) && (
+        {['ambar'].includes(vistaActiva) && (
           <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: '#8b949e', fontFamily: 'monospace' }}>
             <h2>[ Módulo {vistaActiva.toUpperCase()} en forja estructural ]</h2>
           </div>

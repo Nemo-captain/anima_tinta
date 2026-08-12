@@ -76,3 +76,39 @@ export const consultarTelemetria = async (): Promise<TelemetriaOjo | null> => {
     return null;
   }
 };
+
+export const obtenerCatalogoOsario = async (): Promise<string[]> => {
+  try {
+    const res = await fetch('http://127.0.0.1:8000/api/osario/cuerpos');
+    if (res.ok) {
+      const json = await res.json();
+      return json.data || [];
+    }
+  } catch (error) {
+    console.error("[-] Fallo de red: No se pudo acceder al catálogo del Osario.", error);
+  }
+  return [];
+};
+
+export interface DatosResurreccion {
+  titulo: string;
+  markdown_reconstruido: string;
+  metricas: { longitud_cruda: number; longitud_markdown: number };
+}
+
+export const resucitarDocumento = async (titulo: string): Promise<DatosResurreccion | null> => {
+  try {
+    const res = await fetch('http://127.0.0.1:8000/api/osario/resucitar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ titulo })
+    });
+    if (res.ok) {
+      const json = await res.json();
+      return json.data;
+    }
+  } catch (error) {
+    console.error("[-] Fallo de red: Anomalía en la resurrección.", error);
+  }
+  return null;
+};
