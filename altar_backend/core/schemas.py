@@ -4,6 +4,7 @@ from typing import List
 class Taxonomy(BaseModel):
     domain: str
     tags: List[str]
+    subdomain: str
 
 class AccessControl(BaseModel):
     level: str

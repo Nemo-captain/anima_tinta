@@ -1,12 +1,13 @@
 import sys
 import os
 import uvicorn
-from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
 from dotenv import load_dotenv
+from core.taxonomia import DOMINIOS_VALIDOS
 from core.schemas import ApiKeyPayload
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
 from routers import inference, ingestion, laplace, osario
 
 app = FastAPI(title="Altar del Ánima de Tinta")
@@ -22,10 +23,18 @@ app.include_router(ingestion.router)
 app.include_router(laplace.router) 
 app.include_router(osario.router)
 
+
 @app.get("/api/estado-nucleo")
 async def verificar_estado_nucleo():
     load_dotenv()
     return {"status": "success", "api_key_configured": bool(os.getenv("GEMINI_API_KEY"))}
+
+@app.get("/api/taxonomia")
+async def obtener_taxonomia():
+    return JSONResponse(
+        content={"status": "success", "data": DOMINIOS_VALIDOS},
+        headers={"Cache-Control": "no-store"}
+    )
 
 @app.post("/api/configurar-nucleo")
 async def configurar_nucleo(payload: ApiKeyPayload):

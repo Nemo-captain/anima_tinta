@@ -71,18 +71,28 @@ def obtener_telemetria_sistema():
     tasa_colision = 0.0
     try:
         if total_nodos > 1:
-            import numpy as np
-            vectores = coleccion.get(include=["embeddings"])["embeddings"]
-            matriz = np.array(vectores)
-            normas = np.linalg.norm(matriz, axis=1, keepdims=True)
-            matriz_norm = matriz / (normas + 1e-10)
-            similitudes = np.dot(matriz_norm, matriz_norm.T)
-            np.fill_diagonal(similitudes, 0)
-            # Detección de colisión estructural (>98% de similitud)
-            colisiones = np.sum(similitudes > 0.98) / 2 
-            tasa_colision = round((colisiones / total_nodos) * 100, 1)
+            datos_completos = coleccion.get(include=["embeddings"])
+            ids_todos = datos_completos["ids"] if "ids" in datos_completos else coleccion.get()["ids"]
+            vectores_todos = datos_completos["embeddings"]
+
+        pares_colisionados = 0
+        for nodo_id, vector in zip(ids_todos, vectores_todos):
+            resultado = coleccion.query(query_embeddings=[vector], n_results=2)
+            vecinos_ids = resultado["ids"][0]
+            vecinos_distancias = resultado["distances"][0]
+
+            for vid, dist in zip(vecinos_ids, vecinos_distancias):
+                if vid == nodo_id:
+                    continue
+                similitud = 1 - dist  # válido porque la colección usa métrica coseno
+                if similitud > 0.98:
+                    pares_colisionados += 1
+                break  # solo nos interesa el vecino más cercano distinto de sí mismo
+
+        # Cada colisión se detecta dos veces (A ve a B, B ve a A) — dividimos entre 2
+        tasa_colision = round((pares_colisionados / 2 / total_nodos) * 100, 1)
     except Exception as e:
-        print(f"[-] Fallo matricial al calcular colisiones: {e}")
+        print(f"[-] Fallo al calcular colisiones vía ANN: {e}")
 
     return {
         "status": "success",
